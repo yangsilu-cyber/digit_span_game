@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Digit Span Test Game</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        --bg: #f4f5f7;
+        --card-bg: #ffffff;
+        --accent: #2563eb;
+        --accent-soft: rgba(37, 99, 235, 0.12);
+        --danger: #e11d48;
+        --success: #16a34a;
+        --text: #111827;
+        --text-muted: #6b7280;
+        --border: #e5e7eb;
+        --btn-bg: #2563eb;
+        --btn-bg-hover: #1d4ed8;
+        --btn-border: #cbd5f5;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+          "Segoe UI", sans-serif;
+        background: #f9fafb;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .app {
+        width: 100%;
+        max-width: 900px;
+        background: #ffffff;
+        border-radius: 18px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        box-shadow:
+          0 20px 40px rgba(15, 23, 42, 0.08),
+          0 0 0 1px rgba(148, 163, 184, 0.3);
+        padding: 22px 26px 26px;
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .title-block h1 {
+        margin: 0;
+        font-size: 24px;
+        letter-spacing: 0.03em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .badge {
+        font-size: 11px;
+        padding: 3px 7px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .subtitle {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .meta {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .meta-item {
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #f3f4f6;
+        border: 1px solid #e5e7eb;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2.2fr);
+        gap: 16px;
+      }
+
+      @media (max-width: 768px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: #ffffff;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        padding: 16px 16px 14px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .panel::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at top left,
+          rgba(191, 219, 254, 0.45),
+          transparent 65%
+        );
+        opacity: 0.4;
+        pointer-events: none;
+      }
+
+      .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 10px;
+        position: relative;
+        z-index: 1;
+      }
+
+      .panel-title {
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--text-muted);
+      }
+
+      .panel-subtitle {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .panel-body {
+        position: relative;
+        z-index: 1;
+      }
+
+      /* Display section */
+      .display-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+
+      .sequence-display {
+        width: 100%;
+        min-height: 96px;
+        border-radius: 12px;
+        background: #f9fafb;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 40px;
+        letter-spacing: 0.35em;
+        text-indent: 0.35em;
+        color: #111827;
+        font-weight: 600;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .sequence-display.flash {
+        animation: flash 0.2s ease-in-out;
+      }
+
+      @keyframes flash {
+        0% {
+          background: #f9fafb;
+        }
+        30% {
+          background: var(--accent-soft);
+        }
+        100% {
+          background: #f9fafb;
+        }
+      }
+
+      .sequence-display-placeholder {
+        font-size: 14px;
+        color: var(--text-muted);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .state-pill {
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        font-size: 10px;
+        padding: 3px 7px;
+        border-radius: 999px;
+        background: rgba(249, 250, 251, 0.95);
+        border: 1px solid rgba(148, 163, 184, 0.9);
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+      }
+
+      .state-pill.running {
+        border-color: rgba(56, 189, 248, 0.7);
+        color: var(--accent);
+      }
+
+      .state-pill.error {
+        border-color: rgba(248, 113, 113, 0.7);
+        color: var(--danger);
+      }
+
+      .info-row {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 11px;
+        color: var(--text-muted);
+        flex-wrap: wrap;
+      }
+
+      .info-chip {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #f3f4f6;
+        border: 1px solid #e5e7eb;
+      }
+
+      .info-label {
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-size: 10px;
+      }
+
+      .info-value {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Keyboard */
+      .keyboard {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .key-btn {
+        border-radius: 999px;
+        padding: 14px 0;
+        border: 1px solid var(--btn-border);
+        background: #ffffff;
+        color: #111827;
+        font-size: 20px;
+        font-weight: 500;
+        cursor: pointer;
+        transition:
+          background 0.12s ease-out,
+          transform 0.06s ease-out,
+          box-shadow 0.12s ease-out,
+          border-color 0.12s ease-out,
+          color 0.12s ease-out;
+        box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+      }
+
+      .key-btn:hover:not(:disabled) {
+        background: #eef2ff;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+        border-color: rgba(129, 140, 248, 0.9);
+      }
+
+      .key-btn:active:not(:disabled) {
+        transform: translateY(0);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16);
+        background: #e0e7ff;
+      }
+
+      .key-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      /* Controls */
+      .controls-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 8px;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .left-controls,
+      .right-controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-size: 12px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        background: #ffffff;
+        color: #111827;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition:
+          background 0.12s ease-out,
+          transform 0.06s ease-out,
+          box-shadow 0.12s ease-out,
+          border-color 0.12s ease-out,
+          color 0.12s ease-out;
+      }
+
+      .btn-primary {
+        border-color: rgba(37, 99, 235, 0.9);
+        background: linear-gradient(120deg, #2563eb 0, #22c55e 100%);
+        color: #f9fafb;
+        box-shadow: 0 10px 24px rgba(37, 99, 235, 0.36);
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: linear-gradient(120deg, #1d4ed8 0, #16a34a 100%);
+        box-shadow: 0 12px 28px rgba(37, 99, 235, 0.45);
+        transform: translateY(-0.5px);
+      }
+
+      .btn-ghost {
+        background: #f9fafb;
+        border-color: rgba(209, 213, 219, 0.9);
+        color: var(--text-muted);
+      }
+
+      .btn-ghost:hover:not(:disabled) {
+        background: #e5e7eb;
+        border-color: rgba(156, 163, 175, 0.9);
+        color: #111827;
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+      }
+
+      .hint-text {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      /* Right panel: stats & log */
+      .stats-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+      }
+
+      .stat-card {
+        flex: 1 1 0;
+        min-width: 120px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: #f9fafb;
+        border: 1px solid rgba(209, 213, 219, 0.95);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .stat-label {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--text-muted);
+      }
+
+      .stat-value {
+        font-size: 18px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat-meta {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .stat-value.ok {
+        color: var(--success);
+      }
+
+      .stat-value.bad {
+        color: var(--danger);
+      }
+
+      .log-table-container {
+        max-height: 260px;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid rgba(209, 213, 219, 0.95);
+        background: #ffffff;
+      }
+
+      .log-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+
+      .log-table thead {
+        background: #f3f4f6;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+
+      .log-table th,
+      .log-table td {
+        padding: 6px 8px;
+        text-align: left;
+        border-bottom: 1px solid rgba(229, 231, 235, 0.95);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .log-table th {
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-size: 10px;
+        color: var(--text-muted);
+      }
+
+      .log-table tbody tr:nth-child(even) {
+        background: #ffffff;
+      }
+
+      .log-table tbody tr:nth-child(odd) {
+        background: #f9fafb;
+      }
+
+      .log-table .correct-cell {
+        color: var(--success);
+      }
+
+      .log-table .incorrect-cell {
+        color: var(--danger);
+      }
+
+      .empty-log {
+        padding: 12px 10px;
+        font-size: 11px;
+        color: var(--text-muted);
+        text-align: center;
+      }
+
+      /* Status message */
+      .status-message {
+        margin-top: 8px;
+        font-size: 12px;
+      }
+
+      .status-message strong {
+        font-weight: 600;
+      }
+
+      .status-ok {
+        color: var(--success);
+      }
+
+      .status-error {
+        color: var(--danger);
+      }
+
+      .status-neutral {
+        color: var(--text-muted);
+      }
+
+      .input-timer {
+        margin-top: 4px;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      /* Countdown overlay */
+      .countdown-overlay {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(15, 23, 42, 0.25);
+        z-index: 50;
+      }
+
+      .countdown-number {
+        width: 160px;
+        height: 160px;
+        border-radius: 999px;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 64px;
+        font-weight: 700;
+        color: #111827;
+        box-shadow:
+          0 20px 40px rgba(15, 23, 42, 0.25),
+          0 0 0 1px rgba(148, 163, 184, 0.9);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="countdown-overlay" id="countdownOverlay">
+      <div class="countdown-number" id="countdownNumber"></div>
+    </div>
+    <div class="app">
+      <div class="header">
+        <div class="title-block">
+          <h1>
+            Digit Span Test
+            <span class="badge">Cognitive Screening</span>
+          </h1>
+          <p class="subtitle">
+            Remember the digits in order and reproduce them using the on-screen
+            keypad. Each round continues automatically through increasing
+            difficulty until the first error.
+          </p>
+        </div>
+        <div class="meta">
+          <div class="meta-item">Forward digit span</div>
+          <div class="meta-item">Adaptive difficulty</div>
+          <div class="meta-item">CSV export (trials)</div>
+        </div>
+      </div>
+
+      <div class="layout">
+        <!-- Left: main game panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Test Console</div>
+              <div class="panel-subtitle">
+                Sequence is shown first; then the keypad becomes active for
+                reproduction.
+              </div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="display-container">
+              <div class="sequence-display" id="sequenceDisplay">
+                <div
+                  class="sequence-display-placeholder"
+                  id="sequencePlaceholder"
+                >
+                  Press START to begin
+                </div>
+                <span class="state-pill" id="statePill">Idle</span>
+              </div>
+
+              <div class="info-row">
+                <div class="info-chip">
+                  <span class="info-label">Round</span>
+                  <span class="info-value" id="infoRound">0</span>
+                </div>
+                <div class="info-chip">
+                  <span class="info-label">Current length</span>
+                  <span class="info-value" id="infoLength">3</span>
+                </div>
+                <div class="info-chip">
+                  <span class="info-label">Trial</span>
+                  <span class="info-value" id="infoTrial">0</span>
+                </div>
+                <div class="info-chip">
+                  <span class="info-label">Correct streak</span>
+                  <span class="info-value" id="infoStreak">0</span>
+                </div>
+                <div class="info-chip">
+                  <span class="info-label">Last RT (ms)</span>
+                  <span class="info-value" id="infoLastRt">–</span>
+                </div>
+              </div>
+
+              <div class="input-timer">
+                Input time left:
+                <span id="inputCountdownValue">–</span>
+              </div>
+
+              <div class="keyboard" id="keyboard">
+                <!-- 1-9 buttons -->
+              </div>
+            </div>
+
+            <div class="controls-row">
+              <div class="left-controls">
+                <button class="btn btn-primary" id="startBtn">
+                  <span id="startBtnLabel">Start round</span>
+                </button>
+                <button class="btn btn-ghost" id="resetBtn" disabled>
+                  Reset
+                </button>
+              </div>
+              <div class="right-controls">
+                <button class="btn btn-ghost" id="downloadBtn" disabled>
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            <div
+              class="status-message status-neutral"
+              id="statusMessage"
+            >
+              The test starts at a digit length of 3. After every 2 correct
+              trials, the sequence length increases by 1. The test ends after
+              the first incorrect trial.
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: stats & log -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Summary & Trials</div>
+              <div class="panel-subtitle">
+                Per-trial correctness, reaction time, and final span score.
+              </div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="stats-row">
+              <div class="stat-card">
+                <div class="stat-label">Max correct length</div>
+                <div class="stat-value" id="statMaxLen">0</div>
+                <div class="stat-meta">Final span score</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Total trials</div>
+                <div class="stat-value" id="statTrials">0</div>
+                <div class="stat-meta">Completed attempts</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">Accuracy</div>
+                <div class="stat-value" id="statAccuracy">0%</div>
+                <div class="stat-meta">Correct / all trials</div>
+              </div>
+            </div>
+
+            <div class="log-table-container" id="logContainer">
+              <table class="log-table" id="logTable">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Digits</th>
+                    <th>Correct</th>
+                    <th>RT (ms)</th>
+                  </tr>
+                </thead>
+                <tbody id="logBody">
+                  <tr>
+                    <td colspan="4" class="empty-log">
+                      No trials yet. Start the test to collect data.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p class="hint-text" style="margin-top: 8px">
+              CSV fields:
+              <strong>trial_id</strong>,
+              <strong>round_index</strong>,
+              <strong>digit_sequence</strong>,
+              <strong>sequence_length</strong>,
+              <strong>correct</strong>,
+              <strong>response_time_ms</strong>,
+              <strong>first_click_latency_ms</strong>,
+              <strong>inter_click_intervals_ms</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        // DOM references
+        const sequenceDisplay = document.getElementById("sequenceDisplay");
+        const sequencePlaceholder = document.getElementById("sequencePlaceholder");
+        const statePill = document.getElementById("statePill");
+        const keyboardContainer = document.getElementById("keyboard");
+        const startBtn = document.getElementById("startBtn");
+        const startBtnLabel = document.getElementById("startBtnLabel");
+        const resetBtn = document.getElementById("resetBtn");
+        const downloadBtn = document.getElementById("downloadBtn");
+        const statusMessage = document.getElementById("statusMessage");
+        const countdownOverlay = document.getElementById("countdownOverlay");
+        const countdownNumberEl = document.getElementById("countdownNumber");
+
+        const infoLength = document.getElementById("infoLength");
+        const infoTrial = document.getElementById("infoTrial");
+        const infoStreak = document.getElementById("infoStreak");
+        const infoLastRt = document.getElementById("infoLastRt");
+        const infoRound = document.getElementById("infoRound");
+        const inputCountdownValue = document.getElementById(
+          "inputCountdownValue"
+        );
+
+        const statMaxLen = document.getElementById("statMaxLen");
+        const statTrials = document.getElementById("statTrials");
+        const statAccuracy = document.getElementById("statAccuracy");
+
+        const logBody = document.getElementById("logBody");
+
+        // Game state
+        const INITIAL_LENGTH = 3;
+        const MAX_ROUNDS = 5;
+        const MAX_TRIALS_PER_ROUND = 5;
+        let currentLength = INITIAL_LENGTH;
+        let trialId = 0;
+        let correctStreakAtCurrentLength = 0;
+        let maxCorrectLength = 0;
+        let roundIndex = 0; // 1..MAX_ROUNDS for actual rounds
+        let roundsCompleted = 0;
+        let trialsInCurrentRound = 0;
+
+        let currentSequence = [];
+        let userInput = [];
+        let isShowingSequence = false;
+        let isAwaitingInput = false;
+        let testEnded = false;
+        let roundActive = false;
+
+        let responseStartTime = null; // timestamp at first click
+        let inputPhaseStartTime = null; // when input becomes available
+        let clickTimestamps = [];
+
+        let inputCountdownTimer = null;
+        let inputCountdownRemaining = 0;
+
+        const trials = []; // {trial_id, round_index, digit_sequence, sequence_length, correct, response_time_ms, first_click_latency_ms, inter_click_intervals_ms}
+
+        // --- Audio helpers ---
+        let audioCtx = null;
+
+        function getAudioContext() {
+          if (!audioCtx) {
+            const AudioContextClass =
+              window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              audioCtx = new AudioContextClass();
+            }
+          }
+          return audioCtx;
+        }
+
+        function playBeep(frequency, durationMs, volume) {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = frequency;
+          gain.gain.value = volume;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          const now = ctx.currentTime;
+          osc.start(now);
+          osc.stop(now + durationMs / 1000);
+        }
+
+        // --- Helpers ---
+        function setStatePill(text, type) {
+          statePill.textContent = text;
+          statePill.classList.remove("running", "error");
+          if (type === "running") statePill.classList.add("running");
+          if (type === "error") statePill.classList.add("error");
+        }
+
+        function updateInfo() {
+          infoRound.textContent = roundIndex;
+          infoLength.textContent = currentLength;
+          infoTrial.textContent = trialId;
+          infoStreak.textContent = correctStreakAtCurrentLength;
+        }
+
+        function updateStats() {
+          const total = trials.length;
+          const correctCount = trials.filter((t) => t.correct).length;
+          const accuracy = total === 0 ? 0 : Math.round((correctCount / total) * 100);
+
+          statMaxLen.textContent = maxCorrectLength;
+          statTrials.textContent = total;
+          statAccuracy.textContent = accuracy + "%";
+
+          statMaxLen.classList.toggle("ok", maxCorrectLength > 0);
+          statAccuracy.classList.toggle("ok", accuracy >= 50 && total > 0);
+          statAccuracy.classList.toggle("bad", accuracy < 50 && total > 0);
+        }
+
+        function clearSequenceDisplay() {
+          sequenceDisplay.textContent = "";
+          sequenceDisplay.appendChild(sequencePlaceholder);
+          sequencePlaceholder.style.display = "block";
+        }
+
+        function resetInputCountdown() {
+          if (inputCountdownTimer) {
+            clearInterval(inputCountdownTimer);
+            inputCountdownTimer = null;
+          }
+          inputCountdownRemaining = 0;
+          inputCountdownValue.textContent = "–";
+        }
+
+        function startInputCountdown(seconds) {
+          resetInputCountdown();
+          inputCountdownRemaining = seconds;
+          inputCountdownValue.textContent = inputCountdownRemaining + "s";
+          inputCountdownTimer = setInterval(() => {
+            inputCountdownRemaining -= 1;
+            if (inputCountdownRemaining <= 0) {
+              inputCountdownValue.textContent = "0s";
+              clearInterval(inputCountdownTimer);
+              inputCountdownTimer = null;
+            } else {
+              inputCountdownValue.textContent = inputCountdownRemaining + "s";
+            }
+          }, 1000);
+        }
+
+        function showSequenceText(text) {
+          sequencePlaceholder.style.display = "none";
+          sequenceDisplay.textContent = text;
+        }
+
+        function flashDisplay() {
+          sequenceDisplay.classList.remove("flash");
+          // Force reflow
+          void sequenceDisplay.offsetWidth;
+          sequenceDisplay.classList.add("flash");
+        }
+
+        function renderLogTable() {
+          logBody.innerHTML = "";
+          if (trials.length === 0) {
+            const tr = document.createElement("tr");
+            const td = document.createElement("td");
+            td.colSpan = 4;
+            td.textContent = "No trials yet. Start the test to collect data.";
+            td.className = "empty-log";
+            tr.appendChild(td);
+            logBody.appendChild(tr);
+            return;
+          }
+
+          trials.forEach((t) => {
+            const tr = document.createElement("tr");
+
+            const tdId = document.createElement("td");
+            tdId.textContent = t.trial_id;
+
+            const tdSeq = document.createElement("td");
+            tdSeq.textContent = t.digit_sequence;
+
+            const tdCorrect = document.createElement("td");
+            tdCorrect.textContent = t.correct ? "Yes" : "No";
+            tdCorrect.className = t.correct ? "correct-cell" : "incorrect-cell";
+
+            const tdRt = document.createElement("td");
+            tdRt.textContent =
+              t.response_time_ms != null ? Math.round(t.response_time_ms) : "–";
+
+            tr.appendChild(tdId);
+            tr.appendChild(tdSeq);
+            tr.appendChild(tdCorrect);
+            tr.appendChild(tdRt);
+            logBody.appendChild(tr);
+          });
+        }
+
+        function updateLastRtDisplay(rtMs) {
+          if (rtMs == null) {
+            infoLastRt.textContent = "–";
+          } else {
+            infoLastRt.textContent = Math.round(rtMs);
+          }
+        }
+
+        function setKeyboardEnabled(enabled) {
+          const buttons = keyboardContainer.querySelectorAll("button");
+          buttons.forEach((btn) => {
+            btn.disabled = !enabled;
+          });
+        }
+
+        function resetGameState() {
+          currentLength = INITIAL_LENGTH;
+          trialId = 0;
+          correctStreakAtCurrentLength = 0;
+          maxCorrectLength = 0;
+           roundIndex = 0;
+           roundsCompleted = 0;
+          currentSequence = [];
+          userInput = [];
+          isShowingSequence = false;
+          isAwaitingInput = false;
+          testEnded = false;
+          responseStartTime = null;
+          inputPhaseStartTime = null;
+          clickTimestamps = [];
+          trials.length = 0;
+          resetInputCountdown();
+          roundActive = false;
+
+          clearSequenceDisplay();
+          updateInfo();
+          updateStats();
+          renderLogTable();
+          updateLastRtDisplay(null);
+
+          setKeyboardEnabled(false);
+          setStatePill("Idle", null);
+          startBtn.disabled = false;
+          startBtnLabel.textContent = "Start round";
+          resetBtn.disabled = true;
+          downloadBtn.disabled = true;
+
+          statusMessage.textContent =
+            "Each round contains 5 trials. Difficulty adapts based on performance. Errors do not stop the round.";
+          statusMessage.className = "status-message status-neutral";
+        }
+
+        function prepareNewRound() {
+          currentLength = INITIAL_LENGTH;
+          correctStreakAtCurrentLength = 0;
+          trialsInCurrentRound = 0;
+          currentSequence = [];
+          userInput = [];
+          isShowingSequence = false;
+          isAwaitingInput = false;
+          testEnded = false;
+          responseStartTime = null;
+          inputPhaseStartTime = null;
+          clickTimestamps = [];
+          roundIndex = roundsCompleted + 1;
+          resetInputCountdown();
+          clearSequenceDisplay();
+          updateInfo();
+        }
+
+        // --- Sequence generation ---
+        function generateRandomSequence(length) {
+          const seq = [];
+          for (let i = 0; i < length; i++) {
+            const digit = Math.floor(Math.random() * 9) + 1; // 1-9
+            seq.push(digit);
+          }
+          return seq;
+        }
+
+        async function showCountdown(seconds) {
+          return new Promise((resolve) => {
+            let remaining = seconds;
+            countdownOverlay.style.display = "flex";
+
+            const tick = () => {
+              if (remaining === 0) {
+                countdownOverlay.style.display = "none";
+                resolve();
+                return;
+              }
+              countdownNumberEl.textContent = remaining;
+              remaining -= 1;
+              setTimeout(tick, 1000);
+            };
+
+            tick();
+          });
+        }
+
+        // --- Trial flow ---
+        async function runNextTrial() {
+          if (testEnded) return;
+
+          trialId += 1;
+          userInput = [];
+          isShowingSequence = true;
+          isAwaitingInput = false;
+          responseStartTime = null;
+          updateLastRtDisplay(null);
+          updateInfo();
+          setKeyboardEnabled(false);
+
+          currentSequence = generateRandomSequence(currentLength);
+          const seqString = currentSequence.join("-");
+
+          setStatePill("Showing sequence", "running");
+          statusMessage.textContent =
+            "Memorize the digits. Watch the countdown, then the sequence will appear.";
+          statusMessage.className = "status-message status-neutral";
+
+          // Countdown before showing the sequence
+          await showCountdown(3);
+
+          // Show sequence as a whole for a fixed duration per digit
+          showSequenceText(seqString);
+          flashDisplay();
+
+          // Duration: 800ms per digit, min 2s, max 6s
+          const showDuration = Math.min(Math.max(currentLength * 800, 2000), 6000);
+          await new Promise((resolve) => setTimeout(resolve, showDuration));
+
+          // Prepare for input
+          isShowingSequence = false;
+          isAwaitingInput = true;
+          clearSequenceDisplay();
+          setKeyboardEnabled(true);
+          setStatePill("Awaiting input", "running");
+          statusMessage.textContent =
+            "Reproduce the sequence using the keypad. Reaction time is measured from your first click to the last.";
+
+          inputPhaseStartTime = performance.now();
+          responseStartTime = null;
+          clickTimestamps = [];
+
+          // Start input countdown (visual only, does not auto-fail)
+          const inputSeconds = currentLength + 3;
+          startInputCountdown(inputSeconds);
+        }
+
+        function finishTrial(correct, rtMs) {
+          const seqString = currentSequence.join("-");
+
+          // Timing features: first click latency & inter-click intervals
+          let firstLatency = null;
+          let interIntervals = [];
+          if (inputPhaseStartTime != null && clickTimestamps.length > 0) {
+            firstLatency = clickTimestamps[0] - inputPhaseStartTime;
+            for (let i = 1; i < clickTimestamps.length; i++) {
+              interIntervals.push(clickTimestamps[i] - clickTimestamps[i - 1]);
+            }
+          }
+
+          const record = {
+            trial_id: trialId,
+            round_index: roundIndex,
+            digit_sequence: seqString,
+            sequence_length: currentSequence.length,
+            correct: !!correct,
+            response_time_ms: rtMs != null ? Math.round(rtMs) : null,
+            first_click_latency_ms:
+              firstLatency != null ? Math.round(firstLatency) : null,
+            inter_click_intervals_ms: interIntervals.map((v) =>
+              Math.round(v)
+            ),
+          };
+          trials.push(record);
+
+          if (correct) {
+            correctStreakAtCurrentLength += 1;
+            if (currentLength > maxCorrectLength) {
+              maxCorrectLength = currentLength;
+            }
+            // After every 2 correct trials at this length, increase length
+            if (correctStreakAtCurrentLength >= 2) {
+              correctStreakAtCurrentLength = 0;
+              currentLength += 1;
+            }
+          }
+
+          trialsInCurrentRound += 1;
+
+          updateInfo();
+          updateStats();
+          renderLogTable();
+          updateLastRtDisplay(rtMs);
+          downloadBtn.disabled = trials.length === 0;
+          resetInputCountdown();
+
+          // Check round completion
+          if (trialsInCurrentRound >= MAX_TRIALS_PER_ROUND) {
+            roundActive = false;
+            roundsCompleted += 1;
+            setKeyboardEnabled(false);
+
+            if (roundsCompleted >= MAX_ROUNDS) {
+              testEnded = true;
+              setStatePill("Finished", "error");
+              statusMessage.textContent =
+                "All 5 rounds are complete. You may export the CSV log or reset to start over.";
+              statusMessage.className = "status-message status-ok";
+              startBtn.disabled = true;
+              resetBtn.disabled = false;
+            } else {
+              setStatePill("Round finished", null);
+              statusMessage.textContent =
+                "This round's 5 trials are complete. Press Start round for the next round.";
+              statusMessage.className = "status-message status-neutral";
+              startBtn.disabled = false;
+              startBtnLabel.textContent = "Start round";
+              resetBtn.disabled = false;
+            }
+
+            if (!correct) {
+              // Error sound at end of round if last trial incorrect
+              playBeep(260, 220, 0.3);
+            }
+          } else {
+            // Round continues
+            if (!correct) {
+              statusMessage.textContent =
+                "Incorrect, but the round continues. Watch the next sequence.";
+              statusMessage.className = "status-message status-error";
+              // Error sound
+              playBeep(260, 220, 0.3);
+            } else {
+              statusMessage.textContent =
+                "Trial completed correctly. The next level will start automatically.";
+              statusMessage.className = "status-message status-ok";
+            }
+
+            setKeyboardEnabled(false);
+
+            // Automatically continue to the next trial in the round
+            setTimeout(() => {
+              if (!testEnded && roundActive) {
+                runNextTrial();
+              }
+            }, 1200);
+          }
+        }
+
+        function handleDigitClick(digit) {
+          if (!isAwaitingInput || testEnded) return;
+
+          // Click sound
+          playBeep(880, 80, 0.18);
+
+          const now = performance.now();
+          clickTimestamps.push(now);
+          if (!responseStartTime) {
+            responseStartTime = now;
+          }
+
+          userInput.push(digit);
+
+          // Compare partial input with target sequence
+          const idx = userInput.length - 1;
+          if (userInput[idx] !== currentSequence[idx]) {
+            // Incorrect immediately
+            const rtMs = now - responseStartTime;
+            finishTrial(false, rtMs);
+            return;
+          }
+
+          // If full length reached, evaluate as correct
+          if (userInput.length === currentSequence.length) {
+            const rtMs = now - responseStartTime;
+            finishTrial(true, rtMs);
+          }
+        }
+
+        // --- CSV export via backend ---
+        async function exportCsv() {
+          if (trials.length === 0) return;
+
+          try {
+            const response = await fetch("/export", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ trials }),
+            });
+
+            if (!response.ok) {
+              throw new Error("Failed to export CSV");
+            }
+
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            // Use filename from header if available
+            const disposition = response.headers.get("Content-Disposition");
+            let filename = "digit_span_trials.csv";
+            if (disposition && disposition.includes("filename=")) {
+              filename = disposition
+                .split("filename=")[1]
+                .replace(/"/g, "")
+                .trim();
+            }
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          } catch (err) {
+            console.error(err);
+            statusMessage.textContent =
+              "Export failed. Please try again or check the server.";
+            statusMessage.className = "status-message status-error";
+          }
+        }
+
+        // --- UI wiring ---
+        function buildKeyboard() {
+          for (let d = 1; d <= 9; d++) {
+            const btn = document.createElement("button");
+            btn.className = "key-btn";
+            btn.textContent = d;
+            btn.type = "button";
+            btn.disabled = true;
+            btn.addEventListener("click", () => handleDigitClick(d));
+            keyboardContainer.appendChild(btn);
+          }
+        }
+
+        startBtn.addEventListener("click", async () => {
+          if (isShowingSequence || isAwaitingInput) return;
+
+          // Start a new round: reset state and begin from length 3
+          if (!roundActive) {
+            if (roundsCompleted >= MAX_ROUNDS) {
+              statusMessage.textContent =
+                "You have completed all 5 rounds. Press Reset to start over.";
+              statusMessage.className = "status-message status-neutral";
+              return;
+            }
+            roundsCompleted += 1;
+            resetGameState();
+            prepareNewRound();
+            roundActive = true;
+            statusMessage.textContent =
+              "Round started. Watch the countdown, then memorize the digits.";
+            statusMessage.className = "status-message status-neutral";
+          }
+
+          startBtn.disabled = true;
+          await runNextTrial();
+        });
+
+        resetBtn.addEventListener("click", () => {
+          resetGameState();
+        });
+
+        downloadBtn.addEventListener("click", () => {
+          exportCsv();
+        });
+
+        // Initialize
+        buildKeyboard();
+        resetGameState();
+      })();
+    </script>
+  </body>
+</html>
+
